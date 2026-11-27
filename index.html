@@ -1,0 +1,742 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Breltz Returns Loop</title>
+<meta name="description" content="Pilot prototype: a weekly returns loop for Breltz Bags on Hawky. Sample data.">
+<meta property="og:title" content="Breltz Returns Loop · pilot prototype">
+<meta property="og:description" content="Ties every return to the ad, listing and reason behind it, and moves budget on revenue that stays sold.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='9' fill='%231a73e8'/%3E%3Ctext x='16' y='22' font-family='Arial' font-weight='700' font-size='18' fill='white' text-anchor='middle'%3Eh%3C/text%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE work: a pilot workspace Breltz's team opens every Monday, in a calm Google product style
+   IDEA a returns console that turns every return into a decision about an ad, a listing or a form
+   PICTURE the Monday brief: goal scorecards, then a ranked list of fixes with owners and one-click actions
+   COLOUR white surfaces, #202124 ink, Google blue for actions, red, amber and green only for status
+   TYPE Roboto, regular-weight large headings, medium labels
+   LAYOUT top app bar, left navigation rail on laptop, bottom navigation on phone, side sheet for detail */
+:root{--bg:#fff;--surface:#f8f9fa;--ink:#202124;--ink2:#5f6368;--line:#dadce0;--blue:#1a73e8;--blueT:#e8f0fe;--blueD:#174ea6;--red:#d93025;--redT:#fce8e6;--amb:#b06000;--ambT:#fef7e0;--grn:#188038;--grnT:#e6f4ea;--shadow:0 1px 2px rgb(60 64 67/.3),0 1px 3px 1px rgb(60 64 67/.15)}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;background:var(--surface);color:var(--ink);font:14px/1.5 Roboto,"Google Sans",Arial,sans-serif;overflow-x:clip}
+button{font:inherit;color:inherit;cursor:pointer}
+a{color:var(--blue);text-decoration:none}
+h1{font-size:28px;font-weight:400;margin:0;line-height:1.25;letter-spacing:0}
+h2{font-size:18px;font-weight:500;margin:0 0 4px}
+h3{font-size:15px;font-weight:500;margin:0}
+p{margin:0 0 8px}
+.muted{color:var(--ink2)}
+.small{font-size:13px}
+svg.i{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex:none}
+/* app bar */
+.appbar{position:sticky;top:0;z-index:30;height:64px;background:#fff;border-bottom:1px solid var(--line);display:flex;align-items:center;gap:14px;padding:0 20px}
+.logo{display:flex;align-items:center;gap:8px;font-size:20px;color:var(--ink2);white-space:nowrap}
+.logo b{font-weight:500;color:var(--ink);letter-spacing:-.01em}
+.logo .dot{width:26px;height:26px;border-radius:8px;background:linear-gradient(135deg,#1a73e8,#4285f4);display:grid;place-items:center;color:#fff;font-weight:700;font-size:15px}
+.ws{color:var(--ink2);font-size:14px;white-space:nowrap;padding-left:14px;border-left:1px solid var(--line)}
+.spacer{flex:1}
+.ps{display:none}
+.pill{font-size:12px;color:var(--ink2);background:var(--surface);border:1px solid var(--line);border-radius:999px;padding:3px 10px;white-space:nowrap}
+.av{width:32px;height:32px;border-radius:50%;background:#7b1fa2;color:#fff;display:grid;place-items:center;font-weight:500;flex:none}
+/* layout */
+.shell{display:grid;grid-template-columns:232px minmax(0,1fr);min-height:calc(100vh - 64px)}
+.rail{padding:12px 12px;position:sticky;top:64px;align-self:start;height:calc(100vh - 64px)}
+.rail a{display:flex;align-items:center;gap:14px;height:44px;padding:0 16px;border-radius:999px;color:var(--ink);font-weight:500;margin-bottom:2px}
+.rail a:hover{background:#f1f3f4}
+.rail a[aria-current=page]{background:var(--blueT);color:var(--blueD)}
+.ls{display:none}
+.rail .sub{font-size:12px;color:var(--ink2);padding:16px 16px 4px}
+main{padding:24px 32px 64px;max-width:1240px;width:100%}
+.view[hidden]{display:none}
+.head{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:10px 20px;margin-bottom:18px}
+.head p{margin:4px 0 0}
+.note{font-size:13px;color:var(--ink2);margin:-6px 0 16px}
+.card{background:#fff;border:1px solid var(--line);border-radius:12px;padding:20px;scroll-margin-top:80px}
+.card+.card,.stackgap>*+*{margin-top:16px}
+.grid2>.card+.card,.grid2>.card+.stackgap,.grid2>.stackgap+.card{margin-top:0}
+.grid2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px;align-items:start}
+.grid4{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px}
+/* stepper */
+.steps{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:0}
+.step{display:flex;gap:12px;align-items:flex-start;padding:8px 12px 8px 8px;border:0;background:none;text-align:left;border-radius:12px;width:100%}
+.step:hover,.sc[data-go]:hover{background:#f1f3f4}
+.sc[data-go]{cursor:pointer}
+.step .n{width:28px;height:28px;border-radius:50%;display:grid;place-items:center;font-weight:500;font-size:13px;flex:none;background:var(--blueT);color:var(--blueD)}
+.step.done .n{background:var(--blue);color:#fff}
+.step p{font-size:13px;color:var(--ink2);margin:2px 0 0}
+.step p.hk{font-size:11px;color:var(--blueD);font-weight:500;margin-top:4px}
+/* scorecards */
+.sc{background:#fff;border:1px solid var(--line);border-radius:12px;padding:16px 18px}
+.sc .lbl{font-size:13px;color:var(--ink2);font-weight:500}
+.sc .val{font-size:32px;line-height:1.2;margin:6px 0 2px;white-space:nowrap}
+.sc .goal{font-size:13px;color:var(--ink2)}
+.meter{height:6px;border-radius:6px;background:#e8eaed;margin-top:10px;position:relative}
+.meter i{position:absolute;inset:0 auto 0 0;border-radius:6px;background:var(--red)}
+.meter b{position:absolute;top:-4px;bottom:-4px;width:2px;background:var(--ink)}
+.up{color:var(--red)}.down{color:var(--grn)}
+/* issues */
+.issue{display:grid;grid-template-columns:28px minmax(0,1fr) auto;gap:4px 14px;padding:16px 0;border-top:1px solid var(--line)}
+.issue:first-of-type{border-top:0}
+.sev{width:28px;height:28px;border-radius:50%;display:grid;place-items:center;font-size:13px;font-weight:700}
+.sev.h{background:var(--redT);color:var(--red)}.sev.m{background:var(--ambT);color:var(--amb)}
+.issue h3{font-size:15px}
+.issue .impact{color:var(--ink2);margin:2px 0 6px}
+.issue .who{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--ink2)}
+.mini{width:22px;height:22px;border-radius:50%;color:#fff;display:grid;place-items:center;font-size:11px;font-weight:500}
+.issue .acts{grid-column:3;grid-row:1/3;display:flex;flex-direction:column;gap:6px;align-items:flex-end}
+.why{grid-column:2/4}
+.via{font-size:11px;color:var(--ink2)}
+.copilot{background:linear-gradient(180deg,#f6f9ff,#fff)}
+.spark{color:var(--blue);font-size:18px}
+.ask{border:1px solid var(--line);background:#fff;border-radius:999px;height:34px;padding:0 14px;font-size:13px;color:var(--ink)}
+.ask:hover{background:#f1f3f4}
+.ask[aria-pressed=true]{background:var(--blueT);border-color:var(--blueT);color:var(--blueD)}
+.answer{margin-top:12px;background:#fff;border:1px solid var(--line);border-radius:12px;padding:14px 16px;max-width:90ch}
+.banner{background:var(--blueT);color:var(--blueD);border-radius:8px;padding:10px 14px;margin:0 0 12px;font-size:13px}
+.why summary{cursor:pointer;color:var(--blue);font-weight:500;font-size:13px;list-style:none;display:inline-flex;align-items:center;gap:4px;min-height:32px}
+.why summary::-webkit-details-marker{display:none}
+.why summary::after{content:"";width:7px;height:7px;border-right:2px solid currentColor;border-bottom:2px solid currentColor;transform:rotate(45deg);margin:-3px 0 0 4px}
+.why[open] summary::after{transform:rotate(-135deg);margin-top:3px}
+.quote{border-left:3px solid var(--line);padding:2px 0 2px 12px;margin:8px 0;color:var(--ink)}
+.quote span{display:block;font-size:12px;color:var(--ink2)}
+/* buttons */
+.btn{border:1px solid var(--line);background:#fff;color:var(--blue);border-radius:999px;height:36px;padding:0 18px;font-weight:500;white-space:nowrap;display:inline-flex;align-items:center;gap:6px}
+.btn:hover{background:#f6fafe;border-color:#d2e3fc}
+.btn.fill{background:var(--blue);color:#fff;border-color:var(--blue)}
+.btn.fill:hover{background:#1765cc}
+.btn.tonal{background:var(--blueT);color:var(--blueD);border-color:var(--blueT)}
+.btn.text{border-color:transparent;padding:0 10px}
+.btn:disabled{background:#f1f3f4;color:var(--ink2);border-color:#f1f3f4;cursor:default}
+button:focus-visible,a:focus-visible,select:focus-visible,input:focus-visible,summary:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
+.seg{display:inline-flex;border:1px solid var(--ink2);border-radius:999px;overflow:hidden}
+.seg button{border:0;background:#fff;height:34px;padding:0 16px;font-weight:500;font-size:13px}
+.seg button+button{border-left:1px solid var(--ink2)}
+.seg button[aria-pressed=true]{background:#e8f0fe;color:var(--blueD)}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{display:inline-flex;align-items:center;height:24px;padding:0 10px;border-radius:6px;font-size:12px;font-weight:500;white-space:nowrap}
+.c-red{background:var(--redT);color:var(--red)}.c-amb{background:var(--ambT);color:var(--amb)}.c-grn{background:var(--grnT);color:var(--grn)}.c-blue{background:var(--blueT);color:var(--blueD)}.c-grey{background:#f1f3f4;color:var(--ink2)}
+select{font:inherit;font-size:14px;height:36px;border:1px solid var(--line);border-radius:8px;background:#fff;padding:0 10px;color:var(--ink)}
+input[type=number]{font:inherit;font-size:16px;height:40px;border:1px solid var(--line);border-radius:8px;padding:0 10px;width:100%;color:var(--ink)}
+.filters{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,150px),1fr));gap:10px;margin:12px 0 16px}
+.filters label{display:grid;gap:4px;font-size:12px;color:var(--ink2);font-weight:500}
+/* bars */
+.bars{display:grid;gap:10px}
+.bar{display:grid;grid-template-columns:minmax(0,12.5em) minmax(0,1fr) 3.6em;gap:12px;align-items:center}
+.bar .tr{height:10px;border-radius:5px;background:#f1f3f4}
+.bar .fl{height:100%;border-radius:5px;background:var(--blue)}
+.bar .fl.r{background:var(--red)}
+.bar .v{text-align:right;font-variant-numeric:tabular-nums;font-weight:500}
+/* tables */
+.tw{overflow-x:auto}
+table{width:100%;border-collapse:collapse}
+th{font-size:12px;font-weight:500;color:var(--ink2);text-align:left;padding:10px 12px;border-bottom:1px solid var(--line);white-space:nowrap}
+td{padding:12px;border-bottom:1px solid var(--line);vertical-align:middle}
+td.n,th.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+tbody tr.rowl{cursor:pointer}
+tbody tr.rowl:hover{background:#f8f9fa}
+.adcell{display:flex;gap:12px;align-items:center}
+.thumb{width:40px;height:40px;border-radius:8px;flex:none}
+.strike{color:var(--ink2);text-decoration:line-through;font-size:12px;margin-right:4px}
+/* sheet */
+.scrim{position:fixed;inset:0;background:rgb(32 33 36/.32);z-index:50}
+.sheet{position:fixed;top:0;right:0;bottom:0;width:min(520px,100%);background:#fff;z-index:51;overflow-y:auto;box-shadow:0 8px 24px rgb(0 0 0/.2);padding:20px 24px 40px}
+.scrim[hidden],.sheet[hidden]{display:none}
+.sheet .top{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;margin-bottom:12px}
+.icon-btn{width:40px;height:40px;border-radius:50%;border:0;background:transparent;display:grid;place-items:center;flex:none}
+.icon-btn:hover{background:#f1f3f4}
+.sheet h4{font-size:13px;font-weight:500;color:var(--ink2);margin:20px 0 8px}
+.kv{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.kv div{background:var(--surface);border-radius:8px;padding:10px 12px}
+.kv b{display:block;font-size:20px;font-weight:400}
+.trace{list-style:none;padding:0;margin:0}
+.trace li{display:grid;grid-template-columns:28px minmax(0,1fr);gap:10px;position:relative;padding-bottom:14px}
+.trace li::before{content:"";position:absolute;left:13px;top:24px;bottom:0;width:2px;background:var(--line)}
+.trace li:last-child::before{display:none}
+.trace .dt{width:28px;height:28px;border-radius:50%;background:var(--blueT);color:var(--blueD);display:grid;place-items:center;font-size:12px;font-weight:500}
+.trace small{display:block;color:var(--ink2);font-size:12px}
+.tags{display:flex;flex-wrap:wrap;gap:6px}
+.tag{border:1px solid var(--line);border-radius:6px;padding:2px 8px;font-size:12px;color:var(--ink2)}
+/* check */
+.list{display:grid}
+.li{display:grid;grid-template-columns:28px minmax(0,1fr) auto;gap:12px;align-items:center;text-align:left;width:100%;border:0;background:#fff;padding:12px;border-radius:8px;min-height:56px}
+.li:hover{background:#f8f9fa}
+.li[aria-pressed=true]{background:var(--blueT)}
+.st{width:24px;height:24px;border-radius:50%;display:grid;place-items:center;font-size:13px;font-weight:700;color:#fff}
+.st.ok{background:var(--grn)}.st.warn{background:#f9ab00}.st.bad{background:var(--red)}
+.tabs{display:flex;gap:4px;border-bottom:1px solid var(--line);margin:-4px 0 8px}
+.tabs button{border:0;background:none;height:40px;padding:0 14px;font-weight:500;color:var(--ink2);border-bottom:3px solid transparent}
+.tabs button[aria-selected=true]{color:var(--blue);border-bottom-color:var(--blue)}
+.checks{list-style:none;padding:0;margin:12px 0}
+.checks li{display:grid;grid-template-columns:24px minmax(0,1fr);gap:12px;padding:10px 0;border-bottom:1px solid var(--line)}
+.fix{background:var(--surface);border-radius:8px;padding:12px 14px;margin-top:12px}
+.spec dl{display:grid;grid-template-columns:auto minmax(0,1fr);gap:8px 16px;margin:12px 0 0}
+.spec dt{color:var(--ink2)}.spec dd{margin:0;font-weight:500}
+/* phone */
+.phonewrap{display:grid;grid-template-columns:minmax(0,340px) minmax(0,1fr);gap:24px;align-items:start}
+.phone{background:#fff;border:1px solid var(--line);border-radius:32px;padding:14px 16px 20px;box-shadow:var(--shadow);min-height:580px}
+.phone .sb{display:flex;justify-content:space-between;font-size:12px;color:var(--ink2);padding:0 6px 10px}
+.phone h3{font-size:18px;font-weight:400;margin:6px 0 6px}
+.opt{display:flex;align-items:center;justify-content:space-between;width:100%;text-align:left;border:1px solid var(--line);background:#fff;border-radius:12px;padding:12px 14px;margin-top:8px;min-height:48px;font-size:15px}
+.opt:hover{background:#f8f9fa}
+.bagsvg{display:block;width:100%;height:auto;margin:8px 0}
+.inbox div{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:12px;padding:12px 0;border-bottom:1px solid var(--line)}
+/* setup */
+.src{display:grid;grid-template-columns:40px minmax(0,1fr) auto;gap:14px;align-items:center;padding:12px 0;border-bottom:1px solid var(--line)}
+.src .ic{width:40px;height:40px;border-radius:10px;background:var(--surface);display:grid;place-items:center;font-weight:700;color:var(--ink2)}
+.phases{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
+.phase{border-top:4px solid var(--blue);padding-top:12px}
+.phase:nth-child(2){border-color:#4285f4}.phase:nth-child(3){border-color:#8ab4f8}
+.phase ul{padding-left:18px;margin:8px 0 0}
+.phase li{margin-bottom:4px}
+.gate{margin-top:12px;background:var(--blueT);border-radius:8px;padding:10px 12px;color:var(--blueD)}
+.calc{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:20px;align-items:start;margin-top:12px}
+.inp{display:grid;gap:10px}
+.inp label{display:grid;grid-template-columns:minmax(0,1fr) 7.5em;gap:10px;align-items:center;font-size:13px}
+.big{font-size:36px;line-height:1.15;color:var(--grn);white-space:nowrap}
+dl.res{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 14px;margin:12px 0 0;font-size:13px}
+dl.res dd{margin:0;text-align:right;font-weight:500;white-space:nowrap}
+details.as summary{cursor:pointer;color:var(--blue);font-weight:500;min-height:36px;display:flex;align-items:center}
+.snack{position:fixed;left:50%;bottom:24px;transform:translateX(-50%) translateY(20px);background:#323232;color:#fff;border-radius:6px;padding:14px 18px;max-width:min(560px,calc(100% - 32px));opacity:0;pointer-events:none;transition:.2s;z-index:60;box-shadow:var(--shadow)}
+.snack.on{opacity:1;pointer-events:auto;transform:translateX(-50%) translateY(0)}
+.snack{display:flex;align-items:center;gap:16px}
+#snackU{border:0;background:none;color:#8ab4f8;font-weight:500;padding:4px 6px;flex:none}
+.dscrim{position:fixed;inset:0;background:rgb(32 33 36/.4);z-index:70;display:grid;place-items:center;padding:16px}
+.dscrim[hidden]{display:none}
+.dlg{background:#fff;border-radius:24px;padding:24px;width:min(520px,100%);max-height:calc(100vh - 32px);overflow:auto;box-shadow:0 8px 28px rgb(0 0 0/.28)}
+.dlg h2{font-size:22px;font-weight:400;margin:0 0 12px}
+.dlgB{color:var(--ink2)}
+.dlgB p{margin:0 0 10px}
+.dlgA{display:flex;justify-content:flex-end;gap:8px;margin-top:20px}
+.ba{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px;margin:12px 0}
+.ba div{border-radius:10px;padding:10px 12px;font-size:13px}
+.ba .b{background:var(--redT);color:#a50e0e}.ba .a{background:var(--grnT);color:#0d652d}
+.ba b{display:block;font-size:11px;font-weight:500;margin-bottom:2px}
+.mv{width:100%;border-collapse:collapse;margin:8px 0}
+.mv td{padding:6px 4px;border-bottom:1px solid var(--line);font-size:13px}
+.mv td.n{text-align:right}
+.was{display:block;font-size:11px;color:var(--ink2);text-decoration:line-through}
+.stl{display:block;font-size:11px;color:var(--ink2);margin-top:4px}
+.ghost{border:1px dashed var(--line);border-radius:12px;padding:14px;text-align:center;margin:10px 0}
+footer{color:var(--ink2);font-size:12px;margin-top:32px}
+@media(max-width:1100px){.grid4{grid-template-columns:repeat(2,minmax(0,1fr))}.steps{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}}
+@media(max-width:900px){.lf{display:none}.ls{display:inline}.shell{grid-template-columns:minmax(0,1fr)}.rail{position:fixed;top:auto;bottom:0;left:0;right:0;height:auto;z-index:40;background:#fff;border-top:1px solid var(--line);display:grid;grid-template-columns:repeat(5,minmax(0,1fr));padding:6px 4px calc(6px + env(safe-area-inset-bottom,0px))}.rail .sub{display:none}.rail a{flex-direction:column;gap:2px;height:auto;padding:6px 2px;font-size:11px;border-radius:12px;text-align:center;margin:0}.rail a span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}main{padding:16px 16px 96px}.grid2,.calc,.phonewrap,.phases{grid-template-columns:minmax(0,1fr)}.ws{display:none}.pf{display:none}.ps{display:inline}.snack{bottom:84px}}
+@media(max-width:600px){.appbar{padding:0 14px}.grid4{grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}.sc .val{font-size:26px}.steps{grid-template-columns:minmax(0,1fr)}.issue{grid-template-columns:28px minmax(0,1fr)}.issue .acts{grid-column:2;grid-row:auto;flex-direction:row;flex-wrap:wrap;align-items:center}.why{grid-column:2}.bar{grid-template-columns:minmax(0,1fr) 3.4em}.bar .tr{grid-column:1/-1;grid-row:2}h1{font-size:24px}.kv{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.hide-sm{display:none}td,th{padding:10px 8px}.inp label{grid-template-columns:minmax(0,1fr) 6.5em}.card{padding:16px}}
+@media(max-width:600px){#adTable thead{display:none}#adTable tbody tr{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px 8px;padding:14px 8px;border-bottom:1px solid var(--line)}#adTable td{border:0;padding:0;text-align:left}#adTable td:first-child,#adTable td:last-child{grid-column:1/-1}#adTable td.n::before{content:attr(data-l);display:block;font-size:11px;color:var(--ink2)}}
+@media(prefers-reduced-motion:reduce){.snack{transition:none}}
+</style>
+</head>
+<body>
+<header class="appbar">
+  <div class="logo"><span class="dot">h</span><b>hawky</b><span>Returns Loop</span></div>
+  <span class="ws">Breltz Bags workspace</span>
+  <span class="spacer"></span>
+  <span class="pill"><span class="pf">Pilot prototype · sample data</span><span class="ps">Sample data</span></span>
+  <span class="av" title="Breltz team" style="background:#5f6368;font-size:13px">BT</span>
+</header>
+
+<div class="shell">
+<nav class="rail" aria-label="Main">
+  <a href="#overview"><svg class="i" viewBox="0 0 24 24"><rect x="3" y="3" width="8" height="8" rx="2"/><rect x="13" y="3" width="8" height="5" rx="2"/><rect x="13" y="10" width="8" height="11" rx="2"/><rect x="3" y="13" width="8" height="8" rx="2"/></svg><span class="lf">Monday brief</span><span class="ls">Brief</span></a>
+  <a href="#ads"><svg class="i" viewBox="0 0 24 24"><path d="M3 10v4h3l8 4.5v-13L6 10H3z"/><path d="M17.5 8.5a5 5 0 0 1 0 7"/></svg><span class="lf">Ads after returns</span><span class="ls">Ads</span></a>
+  <a href="#check"><svg class="i" viewBox="0 0 24 24"><path d="M12 3l7 3v5c0 5-3.5 8.5-7 10-3.5-1.5-7-5-7-10V6l7-3z"/><path d="M9 12l2 2 4-4"/></svg><span class="lf">Creative check</span><span class="ls">Check</span></a>
+  <a href="#returns"><svg class="i" viewBox="0 0 24 24"><path d="M9 14L4 9l5-5"/><path d="M4 9h11a5 5 0 0 1 0 10h-4"/></svg><span class="lf">Return requests</span><span class="ls">Returns</span></a>
+  <a href="#setup"><svg class="i" viewBox="0 0 24 24"><path d="M4 6h9M17 6h3M4 12h3M11 12h9M4 18h11M19 18h1"/><circle cx="15" cy="6" r="2"/><circle cx="9" cy="12" r="2"/><circle cx="17" cy="18" r="2"/></svg><span class="lf">Pilot setup</span><span class="ls">Setup</span></a>
+  <div class="sub">Pilot runs on Shopify, Meta, the returns sheet and Freshdesk</div>
+</nav>
+
+<main>
+
+<!-- ============ OVERVIEW ============ -->
+<section class="view" id="v-overview">
+  <div class="head">
+    <div><h1>Monday brief</h1><p class="muted">Week of 23 November · last 4 weeks · website, Amazon and Myntra</p></div>
+    <select id="range" aria-label="Date range"><option value="4w">Last 4 weeks</option><option value="8w">Last 8 weeks</option><option value="v2">Since Commuter v2 launch</option></select>
+  </div>
+
+  <div class="card">
+    <h2>Three in four returned Commuters are unused, which points to ads and listings rather than product quality.</h2>
+    <p class="muted" style="max-width:82ch">Returns rose after the slimmer second version launched in February, while ads, the Myntra listing and creator videos continued to sell a roomier bag. Meta records each of those orders as a purchase and never sees the return, so the ads that over-promise receive more budget.</p>
+    <p class="small muted" style="margin:14px 0 8px;font-weight:500">Hawky’s weekly loop, now fed with returns data</p>
+    <div class="steps">
+      <button type="button" class="step done" data-go="why"><span class="n">1</span><div><h3>Analyse</h3><p>Returns, reasons and tickets joined to each ad by order ID</p><p class="hk">Creative Analysis · Feather DB</p></div></button>
+      <button type="button" class="step done" data-go="returns"><span class="n">2</span><div><h3>Watch</h3><p>Return requests flag a problem ad within days, ahead of the QC sheet</p><p class="hk">Command Center alerts</p></div></button>
+      <button type="button" class="step" data-go="check"><span class="n">3</span><div><h3>Produce</h3><p>Corrected versions of high-return ads, approved by Sneha</p><p class="hk">Creative Agent · claim check</p></div></button>
+      <button type="button" class="step" data-go="ads"><span class="n">4</span><div><h3>Launch</h3><p>Budget moved on kept ROAS, inside existing spend caps</p><p class="hk">Performance Agent · AdOps Agent</p></div></button>
+    </div>
+  </div>
+
+  <div class="grid4" style="margin-top:16px">
+    <div class="sc" data-go="why" role="button" tabindex="0"><div class="lbl">Website return rate</div><div class="val" id="s1v"></div><div class="goal">Goal below 12% · <span id="s1d"></span></div><div class="meter"><i id="s1m"></i><b style="left:40%"></b></div></div>
+    <div class="sc" data-go="calc" role="button" tabindex="0"><div class="lbl">Contribution margin</div><div class="val">9%</div><div class="goal">Latest month · goal 18% or more</div><div class="meter"><i style="width:30%;background:#f9ab00"></i><b style="left:60%"></b></div></div>
+    <div class="sc" data-go="ads" role="button" tabindex="0"><div class="lbl">Kept ROAS (Meta, after returns)</div><div class="val" id="s3v"></div><div class="goal" id="s3g"></div><div class="meter"><i id="s3m" style="background:var(--blue)"></i><b style="left:64%"></b></div></div>
+    <div class="sc" data-go="returns" role="button" tabindex="0"><div class="lbl" id="s4l"></div><div class="val" id="s4v"></div><div class="goal" id="s4g"></div><div class="meter"><i id="s4m" style="background:var(--grn)"></i></div></div>
+  </div>
+
+  <div class="card copilot" style="margin-top:16px">
+    <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap"><span class="spark" aria-hidden="true">✦</span><h2 style="margin:0">Ask about your returns</h2><span class="chip c-grey">AI Copilot</span></div>
+    <div class="chips" id="asks" style="margin-top:12px"></div>
+    <div id="answer" class="answer"><p class="muted" style="margin:0">Answers draw on the joined orders, returns, tickets and ad data.</p></div>
+  </div>
+
+  <div class="card" style="margin-top:16px">
+    <div class="head" style="margin-bottom:4px"><div><h2>Fix these first</h2><p class="muted">Ordered by the share of returns each one explains. Every fix has one owner and a next step.</p></div><span class="chip c-blue" id="doneCount">0 of 8 started</span></div>
+    <div class="chips" id="owners" role="group" aria-label="Filter by owner" style="margin:4px 0 8px"></div>
+    <div id="issues"></div>
+  </div>
+
+  <div class="grid2" style="margin-top:16px">
+    <div class="card" id="whyCard">
+      <h2>Why customers return</h2>
+      <p class="muted">From the new return request. The old dropdown put over half of returns under “Didn’t like the product”.</p>
+      <div class="filters">
+        <label>Product<select id="fProd"><option>All products</option><option>Commuter 28L</option><option>Voyager 40L</option><option>School bags</option></select></label>
+        <label>Channel<select id="fChan"><option>Website</option><option>Amazon</option><option>Myntra</option></select></label>
+        <label>Ad<select id="fAd"><option value="">All ads</option><option value="riya">Riya UGC video</option><option value="carousel">16-inch carousel</option><option value="ananya">Ananya sunset reel</option></select></label>
+        <label>Customer<select id="fCust"><option>All customers</option><option>First-time</option><option>Repeat</option><option>Prepaid</option><option>Cash on delivery</option></select></label>
+      </div>
+      <div style="display:flex;align-items:baseline;gap:10px;margin-bottom:12px"><span id="sliceRate" style="font-size:28px"></span><span class="muted" id="sliceNote"></span></div>
+      <div class="bars" id="reasons"></div>
+    </div>
+    <div class="stackgap">
+      <div class="card">
+        <div class="head" style="margin-bottom:12px"><h2>Where returns concentrate</h2><div class="seg" role="group" aria-label="Show"><button type="button" data-m="r" aria-pressed="true">Rate</button><button type="button" data-m="c" aria-pressed="false">Count</button></div></div>
+        <div class="bars" id="skus"></div>
+        <p class="small muted" style="margin:12px 0 0" id="skunote"></p>
+      </div>
+      <div class="card">
+        <h2>Return rate by channel</h2>
+        <div class="tw"><table><thead><tr><th>Channel</th><th class="n">Customer returns</th><th class="n">Never delivered</th></tr></thead><tbody>
+          <tr><td>Website</td><td class="n">21–22%</td><td class="n">~6%</td></tr>
+          <tr><td>Amazon</td><td class="n">13–14%</td><td class="n">Not shared</td></tr>
+          <tr><td>Myntra</td><td class="n">~31%</td><td class="n">Not shared</td></tr>
+        </tbody></table></div>
+        <p class="small muted" style="margin:10px 0 0">The old dashboard showed 30% by adding undelivered cash-on-delivery orders to real returns. They have different causes and different fixes, so they are now tracked apart.</p>
+      </div>
+    </div>
+  </div>
+
+  <div class="grid2" style="margin-top:16px">
+    <div class="card" id="calcCard">
+      <h2>What reaching 12% is worth</h2>
+      <p class="muted">Built on last year’s website revenue and Breltz’s own return costs. Change the assumptions to your numbers.</p>
+      <div class="big" id="rMonth"></div>
+      <p id="rPts" style="margin:4px 0 0"></p>
+      <p class="small muted" id="rOps" style="margin:8px 0 0"></p>
+      <details class="as"><summary>Edit assumptions</summary>
+        <div class="calc">
+          <div class="inp">
+            <label for="cAov">Average order value (₹)<input type="number" id="cAov" value="2000" min="300" max="20000" step="50"></label>
+            <label for="cCost">Product cost (% of price)<input type="number" id="cCost" value="45" min="0" max="100"></label>
+            <label for="cRev">Reverse pickup (₹)<input type="number" id="cRev" value="160" min="0" step="5"></label>
+            <label for="cHand">QC and repacking (₹)<input type="number" id="cHand" value="40" min="0" step="5"></label>
+          </div>
+          <div><p class="small" id="cErr" style="color:var(--red);margin:0 0 8px" hidden></p><dl class="res" id="rList"></dl><button type="button" class="btn text" id="cReset" style="margin-top:8px;padding:0">Reset to placeholders</button></div>
+        </div>
+      </details>
+    </div>
+    <div class="card">
+      <h2>Still open</h2>
+      <p class="muted">Questions the pilot answers in its first two weeks.</p>
+      <ul style="padding-left:18px;margin:8px 0 0">
+        <li>How much of the margin fall from 22% to 9% comes from returns, and how much from ad cost, discounts and channel mix. The fall started two years ago, before the causes above.</li>
+        <li>Why the Voyager 40L comes back.</li>
+        <li>Whether Sage Green returns come from two-colour orders or a batch difference between the Delhi and Ludhiana vendors.</li>
+        <li>How first-time and repeat buyers differ, and prepaid against cash on delivery.</li>
+        <li>Which laptop is in Riya’s video.</li>
+      </ul>
+    </div>
+  </div>
+  <footer>Prototype by Chandan Kumar for the Hawky PM / FDE assignment. Sample data.</footer>
+</section>
+
+<!-- ============ ADS ============ -->
+<section class="view" id="v-ads" hidden>
+  <div class="head">
+    <div><h1>Ads after returns</h1><p class="muted">Meta account · 6 of 60–80 active ads, the Commuter and Voyager ads with the most spend · last 4 weeks</p></div>
+    <div class="seg" role="group" aria-label="Decide by"><button type="button" data-r="old" aria-pressed="false">Decide by Meta ROAS</button><button type="button" data-r="new" aria-pressed="true">Decide by kept ROAS</button></div>
+  </div>
+  <p class="note" id="ruleText"></p>
+  <div class="banner"><b>Shadow mode.</b> Performance Agent applies the kept ROAS rule as recommendations only. Sneha moves it to approval-gated once the first readout is agreed.</div>
+  <div class="card" style="padding:8px 8px 4px">
+    <div class="tw"><table id="adTable">
+      <thead><tr><th>Ad</th><th class="n hide-sm">Spend a day</th><th class="n">Meta ROAS</th><th class="n">Returned</th><th class="n">Kept ROAS</th><th>Recommendation</th></tr></thead>
+      <tbody></tbody>
+    </table></div>
+  </div>
+  <div class="card" style="margin-top:16px;display:flex;flex-wrap:wrap;gap:12px 20px;align-items:center;justify-content:space-between">
+    <div><h2 id="moveTitle">Budget moves</h2><p class="muted" style="margin:0" id="moveText"></p></div>
+    <button type="button" class="btn fill" id="moveBtn">Send to approval queue</button>
+  </div>
+  <div class="card" style="margin-top:16px">
+    <h2>Creators, scored on bags kept</h2>
+    <p class="muted">Creator codes track sales from each creator’s own posts, so creators are scored separately from paid ads.</p>
+    <div class="tw"><table><thead><tr><th>Creator code</th><th class="n">Orders</th><th class="n">Returned</th><th class="n">Kept</th><th class="hide-sm">Note</th></tr></thead><tbody id="creators"></tbody></table></div>
+  </div>
+  <p class="note" style="margin-top:12px">Kept ROAS is Meta’s ROAS multiplied by the share of each ad’s order value that stays sold. Return rates come from orders that carry a source tag, about 40% today, so smaller ads wait for more data before a decision.</p>
+</section>
+
+<!-- ============ CHECK ============ -->
+<section class="view" id="v-check" hidden>
+  <div class="head"><div><h1>Creative check</h1><p class="muted">Every ad draft and live listing is checked against the product spec before it runs, replacing approvals on the WhatsApp group. Approved versions launch through AdOps Agent.</p></div><button type="button" class="btn tonal" id="upBtn">Upload a draft</button></div>
+  <div class="grid2">
+    <div class="card" style="padding:12px">
+      <div class="tabs" role="tablist"><button type="button" role="tab" data-t="draft" aria-selected="true">Ad drafts</button><button type="button" role="tab" data-t="live" aria-selected="false">Live listings</button></div>
+      <div class="list" id="queue"></div>
+    </div>
+    <div class="stackgap">
+      <div class="card" id="result"></div>
+      <div class="card spec">
+        <h2>Spec sheet · Commuter 28L, second version</h2><p class="small muted" style="margin:2px 0 0">Stored in Feather DB, so every check reads the same facts.</p>
+        <dl>
+          <dt>Laptop</dt><dd>Up to 15.6-inch. A 16-inch goes in only tight.</dd>
+          <dt>Compartment</dt><dd>Built-in padded, no zip-in sleeve</dd>
+          <dt>Capacity</dt><dd>28 litres</dd>
+          <dt>Colours</dt><dd>Include Black, Sage Green and Dusty Rose</dd>
+          <dt>Colour reference</dt><dd>Studio photos, shot colour-accurate</dd>
+          <dt>Retired</dt><dd>Commuter 30 photos, title and sleeve</dd>
+        </dl>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ RETURNS ============ -->
+<section class="view" id="v-returns" hidden>
+  <div class="head"><div><h1>Return requests</h1><p class="muted">What the customer sees when they start a return, and what Pooja’s team gets back.</p></div></div>
+  <div class="phonewrap">
+    <div class="phone" aria-live="polite"><div class="sb"><span>9:41</span><span>breltz.com</span></div><div id="phone"></div></div>
+    <div class="stackgap">
+      <div class="grid4" style="grid-template-columns:repeat(2,minmax(0,1fr))">
+        <div class="sc"><div class="lbl">Saved this week</div><div class="val" id="kSaved"></div><div class="goal">Exchanged or kept after help</div></div>
+        <div class="sc"><div class="lbl">With a clear reason</div><div class="val" id="kSpec"></div><div class="goal">Was under half with the old dropdown</div></div>
+      </div>
+      <div class="card">
+        <h2>Team inbox</h2>
+        <div class="inbox" id="feed"></div>
+      </div>
+      <div class="card">
+        <h2>Why it works this way</h2>
+        <ul style="padding-left:18px;margin:8px 0 0">
+          <li>The reason is asked inside the request. Asking on WhatsApp after the return got no replies.</li>
+          <li>Options use the words customers already write in tickets, like “smaller than I expected”.</li>
+          <li>The order ID travels with the reason, so nobody links tickets by hand.</li>
+          <li>Two-colour buyers return one bag with no friction. Single-bag free returns stay as they are.</li>
+        </ul>
+        <p class="small muted" style="margin:8px 0 0">Set up in Breltz’s Shopify returns app. This part needs no Hawky software.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ SETUP ============ -->
+<section class="view" id="v-setup" hidden>
+  <div class="head"><div><h1>Pilot setup</h1><p class="muted">The pilot starts with the data Breltz has already offered. Fixes that need no software go live in the first fortnight.</p></div></div>
+  <div class="grid2">
+    <div class="card">
+      <h2>Data sources</h2>
+      <div id="sources"></div>
+    </div>
+    <div class="card">
+      <h2>Success measures</h2>
+      <div class="tw"><table><thead><tr><th>Measure</th><th>Today</th><th>Goal</th></tr></thead><tbody>
+        <tr><td><span class="chip c-blue">North star</span><div style="margin-top:4px">Contribution margin after returns</div></td><td>9%</td><td>18% or more</td></tr>
+        <tr><td><span class="chip c-grey">Outcome</span><div style="margin-top:4px">Website customer return rate</div></td><td>21–22%</td><td>Below 12%</td></tr>
+        <tr><td><span class="chip c-grey">Decision metric</span><div style="margin-top:4px">Kept ROAS by ad type and creator</div></td><td>Not tracked</td><td>All Commuter ads</td></tr>
+        <tr><td><span class="chip c-amb">Guardrail</span><div style="margin-top:4px">Website conversion rate and kept revenue</div></td><td>Baseline</td><td>No decline</td></tr>
+        <tr><td><span class="chip c-grn">Leading signal</span><div style="margin-top:4px">Returns with a clear reason</div></td><td>Under half</td><td>Above 90%</td></tr>
+        <tr><td><span class="chip c-grn">Leading signal</span><div style="margin-top:4px">Orders traced to an ad</div></td><td>About 40%</td><td>Rising monthly</td></tr>
+      </tbody></table></div>
+    </div>
+  </div>
+  <div class="card" style="margin-top:16px">
+    <h2>Rollout</h2>
+    <div class="phases" style="margin-top:12px">
+      <div class="phase"><h3>Days 1–14 · Fix and connect</h3><ul class="small"><li>Pull the 16-inch claim, raise the Myntra ticket</li><li>Insert card for the laptop compartment</li><li>Size photo, fit graphic and reviews on the website</li><li>New return reasons, batch column, order ID in Freshdesk</li><li>Connect Shopify and Meta, join returns and tickets</li><li>First Monday brief and margin breakdown</li></ul></div>
+      <div class="phase"><h3>Days 15–45 · Switch the rule</h3><ul class="small"><li>Performance Agent runs the kept ROAS rule in shadow mode, then approval-gated</li><li>Corrected Riya and Ananya ads tested against the originals</li><li>Creative check on every new draft and listing</li><li>Free returns measured against cash-on-delivery orders, which never had them</li></ul><div class="gate small"><b>Day 45 review.</b> Are returns lower on the corrected ads than on the originals? If not, revisit the causes before changing anything further.</div></div>
+      <div class="phase"><h3>Months 2–6 · Run the loop</h3><ul class="small"><li>Monday brief every week</li><li>Send a return-adjusted order value to Meta, so its bidding learns from kept revenue</li><li>Run a lift test to confirm how much of kept ROAS is incremental</li><li>Set terms for two-colour orders before the next sale</li><li>Add Amazon and Myntra reports</li></ul></div>
+    </div>
+  </div>
+  <div class="card" style="margin-top:16px">
+    <h2>Built on Hawky</h2>
+    <p class="muted">What already runs on Hawky, what the pilot adds, and what is proposed for the product.</p>
+    <div class="tw"><table><thead><tr><th>Job</th><th>Status</th></tr></thead><tbody id="hawky"></tbody></table></div>
+  </div>
+</section>
+
+</main>
+</div>
+
+<div class="scrim" id="scrim" hidden></div>
+<aside class="sheet" id="sheet" hidden role="dialog" aria-modal="true" aria-labelledby="shTitle"></aside>
+<div class="snack" id="snack" role="status" aria-live="polite"><span id="snackT"></span><button type="button" id="snackU" hidden>Undo</button></div>
+<div class="dscrim" id="dscrim" hidden><div class="dlg" role="dialog" aria-modal="true" aria-labelledby="dlgT"><h2 id="dlgT"></h2><div id="dlgB" class="dlgB"></div><div class="dlgA"><button type="button" class="btn text" id="dlgC">Cancel</button><button type="button" class="btn fill" id="dlgOK">Confirm</button></div></div></div>
+
+<script>
+{
+const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
+const inr=n=>'₹'+Math.round(n).toLocaleString('en-IN');
+const lakh=n=>n>=1e7?'₹'+(n/1e7).toFixed(2)+' Cr':n>=1e5?'₹'+(n/1e5).toFixed(1)+' lakh':inr(n);
+let snackTm,undoFn=null;
+function snack(t,undo){const s=$('#snack');$('#snackT').textContent=t;undoFn=undo||null;$('#snackU').hidden=!undo;s.classList.add('on');clearTimeout(snackTm);snackTm=setTimeout(()=>s.classList.remove('on'),undo?7000:4200)}
+$('#snackU').addEventListener('click',()=>{const f=undoFn;undoFn=null;$('#snack').classList.remove('on');if(f)f()});
+let dlgOk=null,dlgPrev=null;
+function dialog(o){dlgPrev=document.activeElement;$('#dlgT').textContent=o.title;$('#dlgB').innerHTML=o.body;$('#dlgOK').textContent=o.ok||'Confirm';$('#dlgOK').hidden=!!o.noOk;$('#dlgC').textContent=o.cancel||'Cancel';dlgOk=o.onOk||null;$('#dscrim').hidden=false;(o.noOk?$('#dlgC'):$('#dlgOK')).focus();if(o.onOpen)o.onOpen()}
+function closeDlg(){$('#dscrim').hidden=true;dlgOk=null;if(dlgPrev&&dlgPrev.focus)dlgPrev.focus()}
+$('#dlgC').addEventListener('click',closeDlg);
+$('#dscrim').addEventListener('click',e=>{if(e.target.id==='dscrim')closeDlg()});
+$('#dlgOK').addEventListener('click',()=>{const f=dlgOk;closeDlg();if(f)f()});
+addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('#dscrim').hidden){e.stopImmediatePropagation();closeDlg()}},true);
+addEventListener('keydown',e=>{if(e.key!=='Tab')return;const box=!$('#dscrim').hidden?$('.dlg'):!$('#sheet').hidden?$('#sheet'):null;if(!box)return;const f=[...box.querySelectorAll('button,input,select,textarea,a[href],summary')].filter(x=>!x.hidden&&x.offsetParent!==null);if(!f.length)return;const first=f[0],last=f[f.length-1];if(!box.contains(document.activeElement)){e.preventDefault();first.focus()}else if(e.shiftKey&&document.activeElement===first){e.preventDefault();last.focus()}else if(!e.shiftKey&&document.activeElement===last){e.preventDefault();first.focus()}});
+
+/* ---------- routing ---------- */
+const VIEWS=['overview','ads','check','returns','setup'];
+function route(){let h=location.hash.slice(1);if(!VIEWS.includes(h))h='overview';$$('.view').forEach(v=>v.hidden=v.id!=='v-'+h);$$('.rail a').forEach(a=>a.setAttribute('aria-current',a.getAttribute('href')==='#'+h?'page':'false'));closeSheet();window.scrollTo(0,0)}
+
+/* ---------- people ---------- */
+const P={Sneha:['S','#7b1fa2','Growth'],Pooja:['P','#00897b','Customer experience'],Farhan:['F','#e37400','Operations'],Aditya:['A','#1a73e8','CEO']};
+const who=n=>`<span class="mini" style="background:${P[n][1]}">${P[n][0]}</span>${n} · ${P[n][2]}`;
+
+/* ---------- issues ---------- */
+const ISSUES=[
+ {s:'h',t:'The Commuter carousel claims “Fits up to 16-inch laptops”. The bag is rated 15.6-inch.',i:'Laptop fit accounts for half of this ad’s returns. The claim is inaccurate, so it changes today regardless of performance.',o:'Sneha',g:'Creative check',a:['Correct the claim','go:check:0'],q:[['The agency changed the overlay copy sometime in March to make it more punchy.','Sneha, Growth'],['It goes in, but it’s tight. The zip strains a bit.','Farhan, Operations']]},
+ {s:'h',t:'Riya’s video makes the Commuter look roomier than it is.',i:'38% of its orders are returned, yet it still earns 3.1x kept ROAS, so the recommendation is to fix it rather than pause it.',o:'Sneha',g:'Creative Agent',a:['Create captioned version','snack:Creative Agent drafted a captioned version. It waits for Sneha to confirm the laptop size and approve.'],q:[['I saw the girl put her laptop and lunch box and everything, mine doesn’t fit like that.','Customer ticket, shared by Pooja'],['She’s quite petite, so the bag looks really roomy on her.','Sneha, Growth']]},
+ {s:'h',t:'Myntra still lists the Commuter 30, with its old photos, zip-in sleeve and 30-litre title.',i:'Buyers are sold a product that no longer exists. Myntra returns run at about 31%, the highest of any channel.',o:'Pooja',g:'Creative check',a:['Raise Myntra ticket','snack:Ticket marked as raised. Creative check will review the listing daily until it updates.'],q:[['The Commuter listing still has the old photos. With the zip-in laptop sleeve.','Pooja, Customer experience'],['We updated Amazon… I thought the agency did it.','Sneha, Growth']]},
+ {s:'h',t:'Over half of returns carry no usable reason.',i:'“Didn’t like the product” dominates the current form, and tickets and call notes sit in separate systems.',o:'Pooja',g:'Returns app',a:['Switch on new return form','go:returns'],q:[['More than half pick “Didn’t like the product”. Which tells us nothing.','Pooja, Customer experience']]},
+ {s:'m',t:'Buyers miss the built-in laptop compartment.',i:'Nine laptop-fit returns this week were saved once the customer was shown where the compartment is.',o:'Farhan',g:'Packing',a:['Add insert card','snack:Insert card added to the packing checklist for every Commuter order.'],q:[['Sometimes the laptop does fit, they just haven’t used the right compartment.','Pooja, Customer experience']]},
+ {s:'m',t:'The website hides the bag’s size, while Amazon shows it next to a person.',i:'Amazon’s return rate is 13–14% against 21–22% on the website.',o:'Sneha',g:'Creative check',a:['Update product page','go:check:6'],q:[['The listing has a dimension image with a size comparison, a person standing with the bag. We don’t have that on the website.','Sneha, Growth']]},
+ {s:'m',t:'Dusty Rose looks warmer in creator reels than in person.',i:'Dusty Rose and Sage Green carry the highest return rates of any colour.',o:'Sneha',g:'Creative Agent',a:['Add daylight end frame','snack:Creative Agent drafted the Ananya reel with a two-second daylight end frame. It is waiting for approval.'],q:[['Dusty Rose, people say it looks more brown in person.','Pooja, Customer experience'],['The Dusty Rose reel by Ananya was shot at sunset in Goa.','Sneha, Growth']]},
+ {s:'m',t:'The effect of free returns on two-colour orders has never been measured.',i:'Cash-on-delivery orders never had free returns, which makes them a clean comparison group.',o:'Aditya',g:'Pilot analysis',a:['Run the comparison','snack:Added to the first pilot readout. Returns before and after free returns, prepaid against cash on delivery.'],q:[['People ordering the same bag in two colours… and then returning one.','Pooja, Customer experience'],['It went up, but everything was going up. We didn’t look at it separately.','Aditya, CEO'],['Returns definitely went up after Diwali. But that’s also normal, gifting season.','Farhan, Operations']]}];
+const DLG={
+ 1:{title:'Create a captioned version of Riya’s video?',body:'<p>Creative Agent drafts a copy of the video with an on-screen caption.</p><div class="ba"><div class="b"><b>Now</b>No laptop size shown</div><div class="a"><b>Draft</b>“Shown with a 13-inch laptop. Fits up to 15.6-inch.”</div></div><p>Sneha confirms which laptop is in the video before approval, since the 13-inch is still an assumption. The original keeps running. The draft goes live only after approval and then runs as a test against the original.</p>',ok:'Create draft'},
+ 2:{title:'Mark the Myntra ticket as raised?',body:'<p>Raise a catalogue change with Myntra’s category team for second-version photos and the 28-litre title. Creative check reviews the live listing daily and clears this item once it updates.</p>',ok:'Mark as raised'},
+ 4:{title:'Add the compartment insert card?',body:'<p>A printed card showing where the laptop goes is added to every Commuter order from the next dispatch. Laptop-fit return requests show whether it is working.</p>',ok:'Add to packing checklist'},
+ 6:{title:'Create the daylight end-frame version?',body:'<p>Creative Agent adds a two-second end frame to the Ananya reel, showing Dusty Rose in daylight beside the studio photo.</p><p>It goes live after approval and runs as a test against the original.</p>',ok:'Create draft'},
+ 7:{title:'Add the free-returns comparison to the first readout?',body:'<p>Compares return rates before and after returns became free, for prepaid orders against cash-on-delivery orders, which never had free returns. Both groups went through the same gifting season, so the difference between them separates the policy from seasonal returns.</p>',ok:'Add to readout'}};
+const started=new Set();let showAll=false;
+let owner='Everyone';
+function drawIssues(){const idx=ISSUES.map((x,k)=>k).filter(k=>owner==='Everyone'||ISSUES[k].o===owner);const list=(showAll||owner!=='Everyone')?idx:idx.slice(0,5);
+ $('#owners').innerHTML=['Everyone','Aditya','Sneha','Farhan','Pooja'].map(n=>{const c=n==='Everyone'?ISSUES.length:ISSUES.filter(x=>x.o===n).length;return `<button type="button" class="ask" data-owner="${n}" aria-pressed="${n===owner}">${n} · ${c}</button>`}).join('');
+ $('#issues').innerHTML=list.map(k=>{const x=ISSUES[k];return `<div class="issue"><span class="sev ${x.s}">${x.s==='h'?'!':'•'}</span><div><h3>${x.t}</h3><p class="impact">${x.i}</p><div class="who">${who(x.o)}</div></div><div class="acts"><button type="button" class="btn ${started.has(k)?'tonal':'fill'}" data-k="${k}">${started.has(k)?'✓ Started':x.a[0]}</button><span class="via">${x.g}</span></div><details class="why"><summary>Why we think this</summary>${x.q.map(q=>`<div class="quote">“${q[0]}”<span>${q[1]}, on the discovery call</span></div>`).join('')}</details></div>`}).join('')+((showAll||owner!=='Everyone'||idx.length<=5)?'':`<button type="button" class="btn text" id="more" style="margin-top:8px">Show ${idx.length-5} more</button>`);$('#doneCount').textContent=`${started.size} of ${ISSUES.length} started`}
+$('#owners').addEventListener('click',e=>{const b=e.target.closest('[data-owner]');if(b){owner=b.dataset.owner;drawIssues()}});
+$('#issues').addEventListener('click',e=>{if(e.target.closest('#more')){showAll=true;drawIssues();return}const b=e.target.closest('[data-k]');if(!b)return;const k=+b.dataset.k,act=ISSUES[k].a[1];
+ if(started.has(k)){snack('Already started. Track progress on the related screen.');return}
+ if(act.startsWith('snack:')){const d=DLG[k];dialog({...d,onOk:()=>{started.add(k);drawIssues();snack(act.slice(6),()=>{started.delete(k);drawIssues()})}})}
+ else{started.add(k);drawIssues();const p=act.split(':');if(p[1]==='check'){const t=+p[2]===6?'Website · Commuter product page':'Carousel';qi=Q.findIndex(q=>q.t.startsWith(t));tab=Q[qi].k;drawQueue()}location.hash=p[1]}});
+
+/* ---------- shortcuts ---------- */
+function go(t){if(t==='why'||t==='calc'){location.hash='overview';setTimeout(()=>{const el=$(t==='why'?'#whyCard':'#calcCard');if(t==='calc')$('details.as').open=true;el.scrollIntoView({behavior:'smooth',block:'start'})},60)}else location.hash=t}
+$('#v-overview').addEventListener('click',e=>{const g=e.target.closest('[data-go]');if(g)go(g.dataset.go)});
+$('#v-overview').addEventListener('keydown',e=>{const g=e.target.closest('.sc[data-go]');if(g&&(e.key==='Enter'||e.key===' ')){e.preventDefault();go(g.dataset.go)}});
+
+/* ---------- date range ---------- */
+const RANGE={
+ '4w':{r:'21.5%',d:'down 0.4 pt',m:72,k:'2.3x',kg:'Meta reports 3.2x before returns',km:46,sl:'Returns saved this week',sv:null,sg:'By the new return request',sm:26,t:'Week of 23 November · last 4 weeks'},
+ '8w':{r:'21.9%',d:'up 0.6 pt',m:74,k:'2.2x',kg:'Meta reports 3.2x before returns',km:44,sl:'Returns saved since launch',sv:'41',sg:'Return form live for two weeks',sm:40,t:'Week of 23 November · last 8 weeks'},
+ 'v2':{r:'22.4%',d:'up 2.1 pt since February',m:76,k:'2.1x',kg:'Meta reports 3.3x before returns',km:42,sl:'Returns saved since launch',sv:'41',sg:'Return form live for two weeks',sm:40,t:'Since the Commuter v2 launch in February'}};
+function drawRange(){const x=RANGE[$('#range').value];$('#s1v').textContent=x.r;$('#s1d').textContent=x.d;$('#s1d').className=x.d.startsWith('down')?'down':'up';$('#s1m').style.width=x.m+'%';$('#s3v').textContent=x.k;$('#s3g').textContent=x.kg;$('#s3m').style.width=x.km+'%';$('#s4l').textContent=x.sl;$('#s4v').textContent=x.sv??String(saved);$('#s4g').textContent=x.sg;$('#s4m').style.width=x.sm+'%';$('#v-overview .head .muted').textContent=x.t+' · website, Amazon and Myntra'}
+$('#range').addEventListener('change',()=>{drawRange();snack('Scorecards updated for '+$('#range').selectedOptions[0].textContent.toLowerCase()+'.')});
+
+/* ---------- copilot ---------- */
+const ASK=[
+ ['Why are Dusty Rose returns so high?','Dusty Rose returns 32% of orders, second only to Sage Green. Colour accounts for 46% of returns from the Ananya reel, which was shot at sunset with a warm filter, and customers describe the bag as more brown in person. The suggested fix is a daylight end frame, tested against the original.'],
+ ['Which ad deserves more budget?','The studio catalogue ad. Meta reports 2.9x, below the old scale line, but only 12% of its orders come back, so it keeps 2.6x after returns. That is the best result of any ad with enough tracked orders.'],
+ ['Are free returns paying for themselves?','Not yet known. Conversion rose about 18% when returns became free, but returns were not tracked separately. Cash-on-delivery orders never had free returns, so comparing prepaid and cash-on-delivery returns before and after the change isolates the effect. It is in the first pilot readout.'],
+ ['Is the new Ludhiana vendor causing returns?','Unlikely to be the main cause. 75–80% of returned Commuters are unused, and stricter vendor checks changed nothing. A colour or size difference between batches is still possible, so the returns sheet now records the vendor batch for each unit.']];
+$('#asks').innerHTML=ASK.map((a,i)=>`<button type="button" class="ask" data-a="${i}">${a[0]}</button>`).join('');
+$('#asks').addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b)return;$$('.ask').forEach(x=>x.setAttribute('aria-pressed',x===b));const a=ASK[+b.dataset.a];$('#answer').innerHTML=`<p style="margin:0 0 4px;font-weight:500">${a[0]}</p><p style="margin:0">${a[1]}</p>`});
+
+/* ---------- reasons ---------- */
+const RL={laptop:'My laptop doesn’t fit',smaller:'Smaller than I expected',colour:'Colour looks different',two:'Ordered more than one to choose',changed:'Changed my mind',damaged:'Arrived damaged',wrong:'Wrong item',other:'Something else'};
+const RD={all:{laptop:20,smaller:18,changed:14,colour:14,two:13,other:12,damaged:6,wrong:3},commuter:{laptop:27,smaller:21,colour:16,two:14,changed:10,damaged:5,other:5,wrong:2},voyager:{other:30,changed:20,smaller:18,two:10,colour:8,damaged:6,laptop:5,wrong:3},riya:{laptop:34,smaller:33,changed:9,two:9,colour:6,damaged:4,other:4,wrong:1},carousel:{laptop:52,smaller:18,two:8,changed:8,colour:5,damaged:4,other:4,wrong:1},ananya:{colour:46,two:18,changed:10,smaller:9,laptop:6,damaged:5,other:4,wrong:2}};
+const MYN={'Size or fit':48,'Not as described':30,'Quality':12,'Other':10};
+const bars=(o,lab)=>{const e=Object.entries(o).sort((a,b)=>b[1]-a[1]),m=e[0][1];return e.map(([k,v],i)=>`<div class="bar"><span>${lab?lab[k]:k}</span><div class="tr"><div class="fl ${i===0?'r':''}" style="width:${v/m*100}%"></div></div><span class="v">${v}%</span></div>`).join('')};
+function slice(){const p=$('#fProd').value,c=$('#fChan').value,a=$('#fAd').value,u=$('#fCust').value;let rate='',note='',b='';
+ if(u!=='All customers'){rate='Not measured yet';const fr=u==='First-time'||u==='Repeat';note=fr?'Repeat buyers likely return less. School bags, bought mostly by repeat parents, almost never come back.':'Prepaid buyers may return more, because only prepaid orders get free returns.';b='<p class="muted">This cut needs customer ID and payment type joined to returns. It is the first one the pilot runs.</p>'}
+ else if(a){const ad=ADS.find(x=>x.id===a);rate=Math.round(ad.ret*100)+'%';note=`returned · ${ad.n} tracked orders`;b=bars(RD[a],RL)}
+ else if(c==='Myntra'){rate=p==='All products'?'31%':p==='Commuter 28L'?'38%':p==='Voyager 40L'?'29%':'4%';note='Myntra’s own reason codes, sent monthly';b=bars(MYN)}
+ else if(c==='Amazon'){rate=p==='All products'?'13.5%':p==='Commuter 28L'?'15%':p==='Voyager 40L'?'14%':'2%';note='returned';b='<p class="muted">Amazon reasons come from Seller Central reports and join in month two.</p>'}
+ else{const k=p==='Commuter 28L'?'commuter':p==='Voyager 40L'?'voyager':p==='School bags'?null:'all';rate=p==='All products'?'21.5%':p==='Commuter 28L'?'27%':p==='Voyager 40L'?'26%':'3%';note=p==='Voyager 40L'?'returned · no clear pattern yet, so tickets come first':p==='School bags'?'returned · too few to split':'returned';b=k?bars(RD[k],RL):'<p class="muted">Too few returns to show a split.</p>'}
+ $('#sliceRate').textContent=rate;$('#sliceNote').textContent=note;$('#reasons').innerHTML=b}
+['#fProd','#fChan','#fAd','#fCust'].forEach(s=>$(s).addEventListener('change',slice));
+
+const SKUS=[{n:'Commuter 28L · Sage Green',r:34,c:260},{n:'Commuter 28L · Dusty Rose',r:32,c:180},{n:'Voyager 40L',r:26,c:120},{n:'Commuter 28L · Black',r:22,c:410},{n:'School bags',r:3,c:15}];
+let sm='r';
+function drawSkus(){const m=Math.max(...SKUS.map(s=>s[sm]));$('#skus').innerHTML=[...SKUS].sort((a,b)=>b[sm]-a[sm]).map((s,i)=>`<div class="bar"><span>${s.n}</span><div class="tr"><div class="fl ${i===0?'r':''}" style="width:${s[sm]/m*100}%"></div></div><span class="v">${sm==='r'?s.r+'%':s.c}</span></div>`).join('');
+ $('#skunote').textContent=sm==='r'?'By rate, the two fashion colours lead, then the Voyager 40L. School bags almost never come back.':'By count, Black leads only because it sells the most. Decisions use rates.';$$('[data-m]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.m===sm))}
+$$('[data-m]').forEach(b=>b.addEventListener('click',()=>{sm=b.dataset.m;drawSkus()}));
+
+/* ---------- calculator ---------- */
+function num(id){const v=$(id).value.trim();return v===''?NaN:+v}
+function calc(){const aov=num('#cAov'),c=num('#cCost'),rev=num('#cRev'),hand=num('#cHand');let err='';
+ if(!(aov>=300&&aov<=20000))err='Enter an average order value between ₹300 and ₹20,000.';else if(!(c>=0&&c<=100))err='Product cost must be between 0% and 100% of price.';else if(!(rev>=0)||!(hand>=0))err='Return costs cannot be negative.';
+ $('#cErr').hidden=!err;$('#cErr').textContent=err;
+ if(err){$('#rOps').textContent='';$('#rMonth').textContent='—';$('#rPts').textContent='Fix the highlighted assumption to see the result.';$('#rList').innerHTML='';return}
+ const cost=c/100,orders=38e7*.55/12/aov,resale=.12*.4*aov,gain=aov*(1-cost)+rev+hand+resale,avoided=orders*(.215-.12),month=avoided*gain,pts=month*12/38e7*100;
+ $('#rMonth').textContent=lakh(month)+' a month';
+ $('#rPts').innerHTML=`About <b>${pts.toFixed(1)} points</b> of contribution margin. The gap to 18% is 9 points, so returns alone won’t close it. The pilot’s margin breakdown shows where the rest sits.`;
+ $('#rOps').textContent=`It also means about ${Math.round(avoided).toLocaleString('en-IN')} fewer bags a month back at Farhan’s warehouse, where returns take almost half the team’s week, and fewer Commuter stock-outs like the one when 300 units sat in returns.`;
+ $('#rList').innerHTML=[['Website orders a month',Math.round(orders).toLocaleString('en-IN')],['Returns avoided a month (21.5% to 12%)',Math.round(avoided).toLocaleString('en-IN')],['Margin kept per avoided return',inr(aov*(1-cost))],['Return costs avoided',inr(rev+hand+resale)],['Gain per return avoided',inr(gain)]].map(r=>`<dt>${r[0]}</dt><dd>${r[1]}</dd>`).join('')}
+$$('.inp input').forEach(i=>i.addEventListener('input',calc));
+$('#cReset').addEventListener('click',()=>{$('#cAov').value=2000;$('#cCost').value=45;$('#cRev').value=160;$('#cHand').value=40;calc()});
+
+/* ---------- ads ---------- */
+const ADS=[
+ {id:'riya',name:'Riya · “what’s in my bag”',fmt:'Creator video',prod:'Commuter 28L · Black',col:'#3c4043',sp:22000,meta:5.0,n:412,ret:.38,
+  drv:['Talent: petite creator','Format: wide phone shot','Laptop shown: likely a 13-inch, to confirm'],say:['I saw the girl put her laptop and lunch box and everything, mine doesn’t fit like that.','It looked bigger in the video.'],
+  fix:'Keep the hook and the real packing moment, which has the best comments. Add on screen “Shown with a 13-inch laptop. Fits up to 15.6-inch.” and one shot of the bag on a taller person.',test:'Half the budget on the original and half on the captioned version. The read waits until returns have come in, rather than the usual five-day read, and the winner is the version with the higher kept ROAS.',act:'Create captioned version',reason:'My laptop doesn’t fit'},
+ {id:'carousel',name:'Agency carousel · “Fits up to 16-inch laptops”',fmt:'Carousel',prod:'Commuter 28L',col:'#5f6368',sp:16000,meta:4.5,n:268,ret:.41,claim:true,
+  drv:['Copy: claim above spec','Changed in March for punch'],say:['My laptop doesn’t fit properly.'],
+  fix:'Change the overlay to “Fits laptops up to 15.6-inch”. This is a false claim, so it changes today whatever the numbers say.',test:'No test for the claim. Watch return requests on the corrected version for two weeks.',act:'Send corrected copy',reason:'My laptop doesn’t fit'},
+ {id:'ananya',name:'Ananya · Goa sunset reel',fmt:'Partnership ad',prod:'Commuter 28L · Dusty Rose',col:'#c2185b',sp:9000,meta:3.6,n:96,ret:.44,
+  drv:['Lighting: golden-hour filter','Colour: warmer than the bag'],say:['It looks more brown in person.'],
+  fix:'Keep the reel. Add a two-second daylight end frame with the studio photo of Dusty Rose.',test:'Original against the end-frame version, read on kept ROAS once returns are in.',act:'Create end-frame version',reason:'Colour looks different'},
+ {id:'static',name:'Studio catalogue ad',fmt:'Static',prod:'Commuter 28L · Black',col:'#1a73e8',sp:7000,meta:2.9,n:310,ret:.12,
+  drv:['Studio photo, accurate colour','No size claim'],say:['No complaint pattern.'],
+  fix:'Nothing to fix. Its lower Meta ROAS hid that it keeps most of what it sells.',test:'Raise budget in steps and watch kept ROAS.',act:'Review budget moves',reason:'Changed my mind'},
+ {id:'voyager',name:'Voyager 40L · travel video',fmt:'Video',prod:'Voyager 40L',col:'#0b8043',sp:6000,meta:3.2,n:74,ret:.30,unknown:true,
+  drv:['Cause unknown'],say:['No pattern in tickets yet.'],
+  fix:'Read its tickets and new return reasons before touching the ad.',test:'None until the cause is known.',act:'Flag for review',reason:'Something else'},
+ {id:'sage',name:'Creator reel · Sage Green',fmt:'Creator video',prod:'Commuter 28L · Sage Green',col:'#7cb342',sp:3000,meta:3.4,n:38,ret:.36,
+  drv:['Too few orders to judge'],say:['It’s more grey than green.'],
+  fix:'Read together with other Sage reels before deciding. Check whether its returns come from two-colour orders.',test:'Compare single-bag and two-colour orders.',act:'Group with Sage reels',reason:'Colour looks different'}];
+const kept=a=>a.meta*(1-a.ret);
+const MOVES=[['ananya',-3000],['voyager',-2000],['static',5000]];let moved=false;
+function rec(a,r){if(r==='old')return a.meta>3?['Scale','c-grn']:a.meta<1.8?['Pause','c-red']:['Hold','c-grey'];
+ if(a.n<50)return['Wait for data','c-grey'];if(a.claim)return['Fix copy today','c-red'];if(a.unknown&&a.ret>=.25)return['Investigate','c-amb'];
+ const k=kept(a);if(a.ret>=.25)return[k>=2.5?'Fix, keep running':'Fix, reduce budget','c-amb'];if(k>=2.5)return['Scale','c-grn'];if(k<1.5)return['Pause','c-red'];return['Hold','c-grey']}
+let rule='new';
+function drawAds(){$('#adTable tbody').innerHTML=ADS.map(a=>{const d=rec(a,rule);return `<tr class="rowl" data-ad="${a.id}" tabindex="0"><td><div class="adcell"><span class="thumb" style="background:linear-gradient(135deg,${a.col},#e8eaed)"></span><div><div style="font-weight:500">${a.name}</div><div class="small muted">${a.fmt} · ${a.prod}</div></div></div></td><td class="n hide-sm" data-l="Spend a day">${a.was?`<span class="was">${inr(a.was)}</span>`:''}${inr(a.sp)}</td><td class="n" data-l="Meta ROAS">${a.meta.toFixed(1)}x</td><td class="n" data-l="Returned">${Math.round(a.ret*100)}%</td><td class="n" data-l="Kept ROAS"><b>${kept(a).toFixed(1)}x</b></td><td><span class="chip ${d[1]}">${d[0]}</span>${a.st?`<span class="stl">${a.st}</span>`:''}</td></tr>`}).join('');
+ $('#ruleText').textContent=rule==='old'?'Current rule: scale above 3x Meta ROAS, pause below 1.8x for a week. Five of six ads are scaled, including the three with the highest returns.':'Kept ROAS rule: scale above 2.5x after returns, fix ads where a quarter or more of orders come back, and wait for 50 tracked orders before deciding. The 2.5x threshold is set from Breltz’s margin in the pilot.';
+ $$('[data-r]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.r===rule));
+ if(rule==='new'){$('#moveTitle').textContent='Budget moves · total spend unchanged';$('#moveText').innerHTML='Move <b>₹3,000 a day</b> off the Ananya reel and <b>₹2,000</b> off the Voyager video onto the studio catalogue ad, which keeps the most of what it sells.';$('#moveBtn').hidden=false;if(moved){$('#moveTitle').textContent='Budget moves applied';$('#moveText').innerHTML='Spend across these six ads unchanged at <b>₹63,000 a day</b>. Performance Agent watches kept ROAS on each ad and rolls back if it drops.';$('#moveBtn').textContent='Applied';$('#moveBtn').disabled=true}else{$('#moveBtn').textContent='Review budget moves';$('#moveBtn').disabled=false}}
+ else{$('#moveTitle').textContent='Budget moves';$('#moveText').textContent='Under the current rule, budget continues to flow to the ads with the highest returns.';$('#moveBtn').hidden=true}}
+$$('[data-r]').forEach(b=>b.addEventListener('click',()=>{rule=b.dataset.r;drawAds()}));
+function applyMoves(on){MOVES.forEach(([id,dv])=>{const a=ADS.find(x=>x.id===id);if(on){a.was=a.sp;a.sp+=dv}else{a.sp=a.was;delete a.was}});moved=on;drawAds()}
+$('#moveBtn').addEventListener('click',()=>{const rows=MOVES.map(([id,dv])=>{const a=ADS.find(x=>x.id===id);return `<tr><td>${a.name}</td><td class="n">${inr(a.sp)}</td><td class="n"><b>${inr(a.sp+dv)}</b></td></tr>`}).join('');
+ dialog({title:'Approve three budget moves?',body:`<p>Money moves from ads that lose the most to returns onto the ad that keeps the most of what it sells.</p><table class="mv"><tr><td class="small muted">Ad</td><td class="n small muted">Now</td><td class="n small muted">After</td></tr>${rows}<tr><td><b>Total, these six ads</b></td><td class="n">₹63,000</td><td class="n"><b>₹63,000</b></td></tr></table><p class="small">Performance Agent applies these within its daily change limit and rolls back any move if kept ROAS falls.</p>`,ok:'Approve and apply',onOk:()=>{applyMoves(true);snack('Budget moves applied. Spend across these ads unchanged.',()=>{applyMoves(false);snack('Budget moves undone.')})}})});
+$('#adTable').addEventListener('click',e=>{const r=e.target.closest('[data-ad]');if(r)openAd(r.dataset.ad)});
+$('#adTable').addEventListener('keydown',e=>{if(e.key==='Enter'){const r=e.target.closest('[data-ad]');if(r)openAd(r.dataset.ad)}});
+
+const sh=$('#sheet'),scr=$('#scrim');let lastF=null;
+function closeSheet(){sh.hidden=true;scr.hidden=true;if(lastF){lastF.focus();lastF=null}}
+scr.addEventListener('click',closeSheet);addEventListener('keydown',e=>{if(e.key==='Escape'&&!sh.hidden)closeSheet()});
+function openAd(id){const a=ADS.find(x=>x.id===id),d=rec(a,'new');lastF=document.activeElement;
+ sh.innerHTML=`<div class="top"><div><div class="small muted">${a.fmt} · ${a.prod}</div><h2 id="shTitle" style="font-size:20px;font-weight:400;margin-top:4px">${a.name}</h2><span class="chip ${d[1]}" style="margin-top:6px">${d[0]}</span></div><button type="button" class="icon-btn" id="shX" aria-label="Close"><svg class="i" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+ <div class="kv"><div>Meta ROAS<b>${a.meta.toFixed(1)}x</b></div><div>Returned<b>${Math.round(a.ret*100)}%</b></div><div>Kept ROAS<b>${kept(a).toFixed(1)}x</b></div></div>
+ <h4>What drives its returns</h4><div class="tags">${a.drv.map(t=>`<span class="tag">${t}</span>`).join('')}</div>
+ <h4>Customers say</h4>${a.say.map(s=>`<div class="quote">“${s}”</div>`).join('')}
+ <h4>Recommended fix</h4><p>${a.fix}</p>
+ <h4>How we test it</h4><p>${a.test}</p>
+ <h4>One order, start to finish</h4>
+ <ol class="trace">
+  <li><span class="dt">1</span><div>Saw the ad on Instagram<small>Meta records a purchase and never hears about the return</small></div></li>
+  <li><span class="dt">2</span><div>Order BR-${48213+a.n}, prepaid<small>Shopify · source tag names this ad</small></div></li>
+  <li><span class="dt">3</span><div>Delivered<small>Shiprocket</small></div></li>
+  <li><span class="dt">4</span><div>Return requested: “${a.reason}”<small>Shopify returns app</small></div></li>
+  <li><span class="dt">5</span><div>Back in the warehouse, grade A, unused<small>Returns sheet · ₹140–180 pickup, 8–10 days off the shelf</small></div></li>
+ </ol>
+ <p class="small muted">This view replaces the four systems the team checks by hand today.</p>
+ <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:16px"><button type="button" class="btn fill" id="shGo">${a.act}</button><button type="button" class="btn" id="shC">Close</button></div>`;
+ sh.hidden=false;scr.hidden=false;$('#shX').focus();
+ $('#shX').addEventListener('click',closeSheet);$('#shC').addEventListener('click',closeSheet);
+ $('#shGo').addEventListener('click',()=>{closeSheet();
+  if(a.id==='static'){location.hash='ads';$('#moveBtn').click();return}
+  const T={riya:['Create a captioned version?','Creative Agent drafts the video with “Shown with a 13-inch laptop. Fits up to 15.6-inch.” on screen, once Sneha confirms the laptop. It runs against the original once approved.','Draft waiting for approval'],
+   carousel:['Send the corrected copy to the agency?','The overlay changes from “Fits up to 16-inch laptops” to “Fits laptops up to 15.6-inch”. The current version is paused when the corrected one goes live.','Corrected copy with agency'],
+   ananya:['Create the end-frame version?','Creative Agent adds a two-second daylight end frame showing the real Dusty Rose. It runs against the original once approved.','Draft waiting for approval'],
+   voyager:['Flag this ad for review?','Pooja’s team reads its tickets and new return reasons this week. Budget stays as it is until the cause is known.','Flagged for review'],
+   sage:['Group with other Sage Green reels?','Its orders are read together with similar reels until there is enough data for a decision.','Grouped with Sage reels']}[a.id];
+  dialog({title:T[0],body:`<p>${T[1]}</p>`,ok:a.act,onOk:()=>{a.st=T[2];drawAds();snack(T[2]+'.',()=>{delete a.st;drawAds()})}})})}
+const CR=[['RIYA15',186,31,'15% off, 20% in sales'],['ANANYA15',142,39,'Mostly Dusty Rose'],['33 to 38 other creators a month',1210,24,'Each with a code']];
+$('#creators').innerHTML=CR.map(c=>`<tr><td style="font-weight:500">${c[0]}</td><td class="n">${c[1].toLocaleString('en-IN')}</td><td class="n">${c[2]}%</td><td class="n">${Math.round(c[1]*(1-c[2]/100)).toLocaleString('en-IN')}</td><td class="small muted hide-sm">${c[3]}</td></tr>`).join('');
+
+/* ---------- creative check ---------- */
+const Q=[
+ {k:'draft',t:'Carousel · “Fits up to 16-inch laptops”',v:'bad',why:'Claim above spec',c:[['bad','Says 16-inch. The spec is 15.6-inch.'],['ok','Photos show the second version'],['ok','Tracking tag present']],before:'“Fits up to 16-inch laptops”',fix:'“Fits laptops up to 15.6-inch”',fixed:{t:'Carousel · “Fits laptops up to 15.6-inch”',c:[['ok','Claim matches the 15.6-inch spec'],['ok','Photos show the second version'],['ok','Tracking tag present']]}},
+ {k:'draft',t:'Creator reel · Dusty Rose at sunset',v:'warn',why:'Colour and tracking',c:[['warn','No daylight shot. Warm filters make Dusty Rose look pinker than the bag.'],['ok','No size or laptop claim'],['warn','Tracking tag missing, so its returns can’t be traced to it']],before:'Sunset footage only, no tracking tag',fix:'Two-second daylight end frame, tracking tag added',fixed:{c:[['ok','Daylight end frame shows the true colour'],['ok','No size or laptop claim'],['ok','Tracking tag added']]}},
+ {k:'draft',t:'UGC · “what’s in my bag”, new creator',v:'warn',why:'Size not shown',c:[['warn','Laptop size not shown on screen'],['ok','No false claims'],['ok','Tracking tag present']],before:'No laptop size on screen',fix:'Caption “Shown with a 14-inch laptop”',fixed:{c:[['ok','Laptop size captioned on screen'],['ok','No false claims'],['ok','Tracking tag present']]}},
+ {k:'draft',t:'Studio catalogue · Commuter Black',v:'ok',why:'Ready',c:[['ok','Studio photo, accurate colour'],['ok','No claims beyond the spec'],['ok','Tracking tag present']]},
+ {k:'live',t:'Myntra · Commuter listing',v:'bad',why:'Old product',c:[['bad','Title says 30 litres'],['bad','Photos show the Commuter 30 with its zip-in sleeve'],['warn','Changes need a ticket with Myntra’s category team']],fix:'Catalogue ticket for second-version photos and the 28-litre title'},
+ {k:'live',t:'Amazon · Commuter listing',v:'ok',why:'Model for the website',c:[['ok','Updated to the second version'],['ok','Size image with a person beside the bag'],['ok','Customer photos and reviews']]},
+ {k:'live',t:'Website · Commuter product page',v:'warn',why:'Size hidden',c:[['ok','States 15.6-inch'],['warn','Size only as text inside the Specifications tab'],['warn','Size guide is a PDF few people open'],['warn','No reviews or customer photos']],fix:'On-body photo, a 13, 15.6 and 16-inch fit graphic, and reviews with photos'}];
+const IC={ok:'✓',warn:'!',bad:'✕'},CC={ok:'c-grn',warn:'c-amb',bad:'c-red'};
+const STATE={pending:['Waiting for approval','c-blue'],live:['Launched','c-grn'],agency:['With agency','c-grey'],requested:['Fix requested','c-blue'],checking:['Checking…','c-grey']};
+const lab=q=>q.s?STATE[q.s]:q.v==='ok'?['Ready to run','c-grn']:q.v==='warn'?['Needs a fix','c-amb']:['Blocked','c-red'];
+let tab='draft',qi=0;
+function drawQueue(){$$('[data-t]').forEach(b=>b.setAttribute('aria-selected',b.dataset.t===tab));
+ if(Q[qi].k!==tab)qi=Q.findIndex(q=>q.k===tab);
+ $('#queue').innerHTML=Q.map((q,i)=>{if(q.k!==tab)return'';const l=lab(q);return `<button type="button" class="li" data-q="${i}" aria-pressed="${i===qi}"><span class="st ${q.s==='checking'?'warn':q.v}">${q.s==='checking'?'…':IC[q.v]}</span><span><span style="display:block;font-weight:500">${q.t}</span><span class="small muted">${q.why}</span></span><span class="chip ${l[1]}">${l[0]}</span></button>`}).join('');
+ const q=Q[qi],l=lab(q);
+ if(q.s==='checking'){$('#result').innerHTML=`<div class="small muted">Ad draft</div><h2 style="font-size:20px;font-weight:400;margin:4px 0 6px">${q.t}</h2><p class="muted">Checking claims, colour and tracking against the Commuter spec…</p>`;return}
+ let acts='';
+ if(q.s==='pending')acts='<button type="button" class="btn fill" data-a="approve">Approve and launch</button>';
+ else if(q.s==='live')acts='<p class="small muted" style="margin:0">Launched through AdOps Agent. The previous version is paused.</p>';
+ else if(q.s==='agency')acts='<p class="small muted" style="margin:0">Waiting for a revised draft from the agency.</p>';
+ else if(q.s==='requested')acts='<p class="small muted" style="margin:0">Checked daily until the live listing passes.</p>';
+ else if(q.v==='ok')acts=q.k==='draft'?'<button type="button" class="btn fill" data-a="approve">Approve and launch</button>':'<p class="small muted" style="margin:0">No action needed.</p>';
+ else acts=q.k==='draft'?'<button type="button" class="btn fill" data-a="fix">Apply fix</button><button type="button" class="btn" data-a="back">Send back to agency</button>':'<button type="button" class="btn fill" data-a="track">Request fix</button>';
+ $('#result').innerHTML=`<div class="small muted">${q.k==='draft'?'Ad draft from the agency':'Live listing'}</div><h2 style="font-size:20px;font-weight:400;margin:4px 0 6px">${q.t}</h2><span class="chip ${l[1]}">${l[0]}</span>
+ <ul class="checks">${q.c.map(c=>`<li><span class="st ${c[0]}" style="width:22px;height:22px;font-size:12px">${IC[c[0]]}</span><span>${c[1]}</span></li>`).join('')}</ul>
+ ${q.fix&&q.v!=='ok'&&!q.s?`<div class="fix"><div class="small muted">Suggested fix</div><div style="font-weight:500">${q.fix}</div></div>`:''}
+ <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:14px;align-items:center">${acts}</div>`}
+$$('[data-t]').forEach(b=>b.addEventListener('click',()=>{tab=b.dataset.t;drawQueue()}));
+$('#queue').addEventListener('click',e=>{const b=e.target.closest('[data-q]');if(b){qi=+b.dataset.q;drawQueue()}});
+$('#result').addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b)return;const q=Q[qi],a=b.dataset.a,prev={v:q.v,c:q.c,t:q.t,s:q.s};
+ const undo=()=>{Object.assign(q,prev);if(!prev.s)delete q.s;drawQueue()};
+ if(a==='fix')dialog({title:'Apply the suggested fix?',body:`<div class="ba"><div class="b"><b>Now</b>${q.before}</div><div class="a"><b>After</b>${q.fix}</div></div><p>The corrected version is re-checked against the spec and then waits for Sneha’s approval.</p>`,ok:'Apply fix',onOk:()=>{q.v='ok';q.c=q.fixed.c;if(q.fixed.t)q.t=q.fixed.t;q.s='pending';drawQueue();snack('Fix applied. The draft now passes every check.',undo)}});
+ if(a==='back')dialog({title:'Send back to the agency?',body:`<p>The agency receives the failed checks:</p><ul>${q.c.filter(c=>c[0]!=='ok').map(c=>`<li>${c[1]}</li>`).join('')}</ul>`,ok:'Send back',onOk:()=>{q.s='agency';drawQueue();snack('Sent back to the agency.',undo)}});
+ if(a==='approve')dialog({title:'Approve and launch?',body:'<p>AdOps Agent launches this version into the live Meta account and pauses the version it replaces. The change is logged and can be rolled back in one click.</p>',ok:'Approve and launch',onOk:()=>{q.s='live';drawQueue();snack('Approved. AdOps Agent is launching it.',undo)}});
+ if(a==='track')dialog({title:'Request this listing fix?',body:`<p>${q.fix}.</p><p>Creative check re-reads the live listing every day and clears this item once it passes.</p>`,ok:'Request fix',onOk:()=>{q.s='requested';drawQueue();snack('Fix requested. The listing is checked daily.',undo)}})});
+$('#upBtn').addEventListener('click',()=>dialog({title:'Check a new draft',body:'<p>Agency drafts arrive here for a check before Sneha approves them.</p><label class="ghost" style="display:block;cursor:pointer">Choose an image or video<input type="file" id="upFile" accept="image/*,video/*" style="display:block;margin:10px auto 0;font-size:13px"></label><p class="small">In this prototype the check runs on sample rules, not on the file’s contents.</p>',ok:'Use a sample draft',onOk:()=>addDraft('Agency draft · Sage Green reel'),onOpen:()=>{$('#upFile').addEventListener('change',e=>{const f=e.target.files[0];if(f){closeDlg();addDraft('New draft · '+f.name.slice(0,40))}})}}));
+function addDraft(name){const d={k:'draft',t:name,v:'warn',why:'Uploaded just now',s:'checking',c:[['warn','Laptop size not shown on screen'],['warn','No daylight shot of the colour'],['ok','Tracking tag present']],before:'No laptop size, filtered colour',fix:'Caption the laptop size and add a daylight end frame',fixed:{c:[['ok','Laptop size captioned on screen'],['ok','Daylight end frame shows the true colour'],['ok','Tracking tag present']]}};Q.splice(4,0,d);tab='draft';qi=Q.indexOf(d);drawQueue();setTimeout(()=>{delete d.s;qi=Q.indexOf(d);drawQueue();snack('Check complete. Two fixes suggested.')},900)}
+
+/* ---------- returns phone ---------- */
+const BAG=`<svg class="bagsvg" viewBox="0 0 300 190" role="img" aria-label="Back of the Commuter with the laptop compartment highlighted"><rect x="78" y="10" width="144" height="172" rx="26" fill="#f1f3f4" stroke="#5f6368" stroke-width="2.5"/><path d="M122 22h56" stroke="#5f6368" stroke-width="5" stroke-linecap="round"/><rect x="94" y="38" width="112" height="122" rx="12" fill="#e8f0fe" stroke="#1a73e8" stroke-width="2.5" stroke-dasharray="7 5"/><rect x="108" y="54" width="84" height="90" rx="6" fill="#1a73e8"/><text x="150" y="98" text-anchor="middle" font-size="14" font-weight="500" fill="#fff" font-family="Roboto,Arial">laptop</text><text x="150" y="116" text-anchor="middle" font-size="12" fill="#fff" font-family="Roboto,Arial">up to 15.6"</text></svg>`;
+let st={step:'pick'},saved=23,spec=88;
+const FEED=[['BR-48102','Smaller than I expected','Exchanged'],['BR-48097','My laptop doesn’t fit','Kept after guide'],['BR-48090','Ordered more than one to choose','Pickup booked'],['BR-48085','Colour looks different','Swapped to Black']];
+function feed(){$('#kSaved').textContent=saved;$('#kSpec').textContent=spec+'%';$('#feed').innerHTML=FEED.slice(0,6).map(f=>`<div><span><b style="font-weight:500">${f[0]}</b> · ${f[1]}</span><span class="chip ${/Kept|Exchanged|Swapped/.test(f[2])?'c-grn':'c-grey'}">${f[2]}</span></div>`).join('')}
+function done(out,save){FEED.unshift(['BR-48213',RL[st.reason],out]);if(save){saved++;drawRange()}st.step='done';st.out=out;st.save=save;phone();feed()}
+const back='<button type="button" class="btn text" data-x="back" style="padding:0 6px;height:32px">‹ Back</button>';
+function phone(){const p=$('#phone');
+ if(st.step==='pick'){p.innerHTML=`<div class="small muted">Order BR-48213 · Commuter 28L, Black</div><h3>What’s not right?</h3>`+Object.entries(RL).map(([k,v])=>`<button type="button" class="opt" data-r="${k}">${v}<span class="muted">›</span></button>`).join('');return}
+ if(st.step==='done'){p.innerHTML=`<h3>${st.save?'Glad we could help':'Return booked'}</h3><p>${st.out}.</p><p class="small muted">Your reason was saved with the order. Breltz’s team sees it straight away.</p><button type="button" class="btn" data-x="back">Try another reason</button>`;return}
+ const r=st.reason;let h='';
+ if(r==='laptop')h=st.size?(st.size==='16'?`<h3>A 16-inch is a tight fit</h3><p>The Commuter 28L is made for laptops up to 15.6-inch. Sorry if our ad suggested otherwise.</p><button type="button" class="opt" data-x="exch">Exchange for another bag<span class="muted">›</span></button><button type="button" class="opt" data-x="ret">Continue the return<span class="muted">›</span></button>`:`<h3>It should fit</h3><p>Your laptop goes in the padded compartment at the back. There is no separate sleeve on this version.</p>${BAG}<button type="button" class="opt" data-x="save">That worked, I’ll keep it<span class="muted">›</span></button><button type="button" class="opt" data-x="ret">Still doesn’t fit<span class="muted">›</span></button>`):`<h3>Which laptop do you have?</h3><p class="muted">We’ll tell you if it fits.</p>`+[['13 to 14-inch','ok'],['15.6-inch','ok'],['16-inch','16']].map(s=>`<button type="button" class="opt" data-s="${s[1]}">${s[0]}<span class="muted">›</span></button>`).join('');
+ else if(r==='smaller')h=`<h3>Here’s its real size</h3><p>The Commuter on a person, next to a 15.6-inch laptop.</p><div style="height:120px;border-radius:12px;background:#f1f3f4;display:grid;place-items:center" class="small muted">On-body photo</div><button type="button" class="opt" data-x="exch">Exchange for a bigger bag<span class="muted">›</span></button><button type="button" class="opt" data-x="ret">Continue the return<span class="muted">›</span></button>`;
+ else if(r==='colour')h=`<h3>The colour in daylight</h3><p>Creator videos often use warm filters. This is the bag in daylight next to our studio photo.</p><div style="height:120px;border-radius:12px;background:linear-gradient(90deg,#b88a84 50%,#c99a92 50%);display:grid;place-items:center;color:#fff" class="small">Daylight · Studio</div><button type="button" class="opt" data-x="exch">Swap for another colour<span class="muted">›</span></button><button type="button" class="opt" data-x="ret">Continue the return<span class="muted">›</span></button>`;
+ else if(r==='two')h=`<h3>No problem</h3><p>Which one are you sending back? Pickup is free on prepaid orders.</p><button type="button" class="opt" data-x="ret">Sage Green<span class="muted">›</span></button><button type="button" class="opt" data-x="ret">Black<span class="muted">›</span></button>`;
+ else if(r==='damaged'||r==='wrong')h=`<h3>Sorry about that</h3><p>We’ll pick it up and send the right bag straight away.</p><button type="button" class="opt" data-x="repl">Send a replacement<span class="muted">›</span></button>`;
+ else h=`<h3>${r==='changed'?'No problem':'Tell us what happened'}</h3><p class="muted">${r==='changed'?'Was anything different from what you expected? Optional.':'In your own words.'}</p><textarea aria-label="Your reason" rows="3" style="width:100%;font:inherit;font-size:16px;border:1px solid var(--line);border-radius:12px;padding:10px"></textarea><button type="button" class="opt" data-x="ret">Continue the return<span class="muted">›</span></button>`;
+ p.innerHTML=back+h}
+$('#phone').addEventListener('click',e=>{const t=e.target.closest('button');if(!t)return;
+ if(t.dataset.r){st={step:'detail',reason:t.dataset.r};phone();return}
+ if(t.dataset.s){st.size=t.dataset.s;phone();return}
+ const x=t.dataset.x;if(x==='back'){st={step:'pick'};phone();return}
+ if(x==='save')done('Return cancelled after the compartment guide',true);if(x==='exch')done('Exchange booked instead of a refund',true);if(x==='ret')done('Pickup booked',false);if(x==='repl')done('Replacement on its way',false)});
+
+/* ---------- setup ---------- */
+const SRC=[['S','Shopify','Orders, source tags, discount codes, return requests','Connected','c-grn'],['M','Meta Ads','Read access to ads and spend','Connected','c-grn'],['R','Returns sheet','Weekly QC grades by order ID · needs a vendor batch column','Weekly upload','c-amb'],['F','Freshdesk','Ticket export and the call-notes sheet','Export received','c-grn'],['P','Product spec sheet','One page per product, used by Creative check','Needed','c-red','the product spec sheet'],['₹','P&L, last 24 months','For the margin breakdown','Needed','c-red','24 months of P&L'],['A','Amazon and Myntra reports','Monthly return reports','Month two','c-grey']];
+function drawSrc(){$('#sources').innerHTML=SRC.map((s,i)=>`<div class="src"><span class="ic">${s[0]}</span><div><div style="font-weight:500">${s[1]}</div><div class="small muted">${s[2]}</div></div>${s[3]==='Needed'?`<button type="button" class="btn" data-src="${i}" style="height:32px;padding:0 14px">Request</button>`:`<span class="chip ${s[4]}">${s[3]}</span>`}</div>`).join('')}
+drawSrc();
+$('#sources').addEventListener('click',e=>{const b=e.target.closest('[data-src]');if(!b)return;const x=SRC[+b.dataset.src];dialog({title:`Request ${x[5]}?`,body:`<p>A request goes to Aditya. ${x[2]}.</p>`,ok:'Send request',onOk:()=>{x[3]='Requested';x[4]='c-blue';drawSrc();snack('Request sent to Aditya.',()=>{x[3]='Needed';x[4]='c-red';drawSrc()})}})});
+const HK=[
+ ['Join orders, returns and tickets to each ad','Shopify and Meta connectors, with the returns sheet and Freshdesk joined during the pilot','Pilot work','c-amb'],
+ ['Optimise to margin after returns','Performance Agent already targets ROAS, CAC, LTV or margin. Returns data is the missing input','Runs today, new data','c-amb'],
+ ['Show what in an ad drives returns','Creative Analysis scores hook, offer, format, talent and CTA. Return reasons become a further score','Product proposal','c-blue'],
+ ['Produce corrected versions','Creative Agent varies winning ads within the brand kit, live only after approval','Runs today','c-grn'],
+ ['Launch approved versions','AdOps Agent pushes approved creative into the live account','Runs today','c-grn'],
+ ['Test corrected against original','Performance Agent hypothesis tests, with a longer read window so returns can arrive','Runs today, longer read','c-amb'],
+ ['Check claims before launch','An agent built in Singularity from a plain-English brief, publishable on Hub for other brands','Built in the pilot','c-amb'],
+ ['Rank the week’s work','Command Center orders tasks by impact. This brief is that view, fed with returns','Runs today','c-grn'],
+ ['Keep every change safe','Shadow mode, approval gates, spend caps and one-click rollback','Runs today','c-grn']];
+$('#hawky').innerHTML=HK.map(h=>`<tr><td style="font-weight:500">${h[0]}<div class="small muted" style="font-weight:400;margin-top:2px">${h[1]}</div></td><td><span class="chip ${h[3]}">${h[2]}</span></td></tr>`).join('');
+
+/* ---------- boot ---------- */
+drawRange();drawIssues();slice();drawSkus();calc();drawAds();drawQueue();phone();feed();
+addEventListener('hashchange',route);route();
+}
+</script>
+</body>
+</html>
